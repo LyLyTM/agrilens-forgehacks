@@ -37,11 +37,31 @@ models, no external APIs — so anyone can re-run it offline:
   and in the Devpost submission. The product's own "AI" is the
   classical vision pipeline above — no LLM API calls at runtime.
 
+## Run it
+
+```bash
+pip install -r requirements.txt
+python app.py            # http://127.0.0.1:8000 — upload a lot photo
+python tests/test_variants.py    # variant-detection measurements
+python tests/test_store_api.py   # registry + pricing + HTTP API checks
+```
+
+Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
+(raw image bytes, `?crop=mango&note=…`) returns the passport JSON,
+`GET /lots/{id}` / `GET /lots` read it back, `GET /verify/{id}` is
+the public verification page (QR target). Nothing leaves the machine.
+
 ## Status
 
-Day 1 (2026-12-21): vision pipeline + variant-detection measurements
-(`python tests/test_variants.py`). Storage/API/UI/QR passport follow
-during the build week; submission deadline 2026-12-28 00:00 Asia/Saigon.
+Day 1 (2026-12-21): vision pipeline + variant-detection measurements.
+Day 2 work pulled forward the same morning: SQLite lot registry with
+strongest-match reporting (measured distances, never a bare "fraud"
+verdict), transparent reference price ranges (illustrative demo
+table, ±15%, assumptions printed on every passport), stdlib API +
+upload page + public verify page, all covered by
+`tests/test_store_api.py`. QR passport and real-photo validation
+follow during the build week; submission deadline 2026-12-28 00:00
+Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
 
