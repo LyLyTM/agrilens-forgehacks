@@ -1,0 +1,65 @@
+# AgriLens AI — lot passport for smallholder produce trading
+
+ForgeHacks December 2026 · Track: AI for Social Good
+
+Smallholders and traders in Vietnam's Mekong Delta sell produce lots from
+phone photos. Price disputes erupt because there is no shared evidence of
+quality, and no way to tell whether a photo was reused or edited.
+AgriLens turns one lot photo into a **lot passport**: a preliminary,
+explainable quality grade, a duplicate/reuse check against previously
+registered lots with measured distances, a transparent reference price
+range, and a QR code opening a public verification page.
+
+## How it works (no LLM wrapper)
+
+Everything runs locally with Python + Pillow + numpy — no pretrained
+models, no external APIs — so anyone can re-run it offline:
+
+1. **Normalize** — EXIF orientation fix, resize to 512px, strip GPS/EXIF
+   from the stored copy, keep SHA-256 of the original.
+2. **Fingerprint** — dHash-64 + pHash-64 (DCT) for the whole photo,
+   3×3 segment dHash-16 grid (catches partial crops), HSV color
+   histogram as a sanity signal.
+3. **Match** — Hamming distances with published thresholds; results
+   always show the measured distances ("similar to lot X at distance …"),
+   never a bare "fraud" verdict.
+4. **Preliminary grade** — sharpness (Laplacian variance), dark-spot
+   ratio, hue uniformity, exposure → grade A/B/C with every indicator
+   shown. Preliminary from photo only, not a certification.
+
+## Origin & AI disclosure
+
+- The AgriLens idea was first presented as a pitch deck (Adaptics
+  Round 1, idea stage). **All code in this repository was written new
+  during the ForgeHacks build window, starting 2026-12-21 00:00
+  Asia/Saigon** (12:00 ET 2026-12-20).
+- AI coding tools were used during development and are disclosed here
+  and in the Devpost submission. The product's own "AI" is the
+  classical vision pipeline above — no LLM API calls at runtime.
+
+## Status
+
+Day 1 (2026-12-21): vision pipeline + variant-detection measurements
+(`python tests/test_variants.py`). Storage/API/UI/QR passport follow
+during the build week; submission deadline 2026-12-28 00:00 Asia/Saigon.
+
+## Measured variant detection (2026-12-21, synthetic lots)
+
+20 seeded synthetic lot images; each variant must be flagged
+duplicate/suspicious, distinct lots must stay "new"
+(`tests/test_variants.py`, reproducible):
+
+| Variant | Detected | Mean dHash dist | Mean pHash dist |
+|---|---|---|---|
+| JPEG q60 recompress | 20/20 | 0.1 | 0.1 |
+| Resize 50% | 20/20 | 0.1 | 0.0 |
+| Center crop 80% | 20/20 | 3.5 | 4.1 |
+| Brightness +20% | 20/20 | 0.3 | 0.2 |
+| Brightness −20% | 20/20 | 0.3 | 0.0 |
+| Rotate 3° | 20/20 | 3.9 | 3.8 |
+| Blur (re-photo proxy) | 20/20 | 0.1 | 0.0 |
+
+False positives: 0 / 190 distinct-lot pairs. Note: the first version
+missed center-crop entirely (0/20, segment grid misaligns); fixed by
+storing center-crop window fingerprints (100% / 85% / 70%) and taking
+the best window-pair distance. Real-photo validation follows this week.
