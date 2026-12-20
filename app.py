@@ -4,6 +4,7 @@
 Routes:
   GET  /                  upload page (EN + VI labels)
   POST /lots?crop=mango&note=...   raw image bytes -> passport JSON
+  POST /check?crop=mango          analyze a seller photo, store nothing
   GET  /lots              list passports (JSON)
   GET  /lots/{id}         one passport (JSON)
   GET  /lots/{id}/image   normalized photo (EXIF/GPS stripped)
@@ -58,33 +59,40 @@ dùng lại kèm số đo, khoảng giá tham khảo minh bạch.</em></p>
  placeholder="e.g. orchard A, harvested today"></label><br><br>
 <input type="file" id="photo" accept="image/*">
 <button id="go">Register lot · Đăng ký lô</button>
+<button id="check">Check only, don't register · Chỉ kiểm tra</button>
 <p class="warn">Preliminary grade from photo only — not a certification.
 Inspect the lot in person before trading.</p>
 </div>
 <div id="out"></div>
 <script>
 const out = document.getElementById('out');
-document.getElementById('go').onclick = async () => {{
+const run = async (mode) => {{
   const f = document.getElementById('photo').files[0];
   if (!f) {{ out.textContent = 'Choose a photo first.'; return; }}
   out.textContent = 'Analyzing locally…';
   const q = new URLSearchParams({{crop: crop.value, note: note.value}});
-  const r = await fetch('/lots?' + q, {{method: 'POST', body: f}});
+  const r = await fetch('/' + mode + '?' + q, {{method: 'POST', body: f}});
   const p = await r.json();
   if (!r.ok) {{ out.textContent = 'Error: ' + (p.error || r.status); return; }}
   const m = p.best_match;
-  out.innerHTML = `<div class="card"><h2>Passport ${{p.id}} — grade ${{p.grade}}</h2>
-    <img src="/lots/${{p.id}}/image">
+  const head = mode === 'check'
+    ? `<h2>Check only (not registered) — grade ${{p.grade}}</h2>`
+    : `<h2>Passport ${{p.id}} — grade ${{p.grade}}</h2><img src="/lots/${{p.id}}/image">`;
+  const qr = mode === 'check' ? '' :
+    `<p><img src="/lots/${{p.id}}/qr.svg" style="width:160px;height:160px"
+    alt="QR to verification page"><br>
+    <a href="/verify/${{p.id}}">Public verification page · Trang xác minh</a></p>`;
+  out.innerHTML = `<div class="card">${{head}}
     <p>Quality score ${{p.quality.score}}/100 · sharpness ${{p.quality.sharpness}}
     · freshness ${{p.quality.freshness}} · uniformity ${{p.quality.color_uniformity}}
     · exposure ${{p.quality.exposure}}</p>
     <p>Reuse check: ${{m ? m.explain + ' (lot ' + m.lot_id + ')' : 'first lot registered'}}</p>
     <p>Reference price: ${{p.price.low_vnd_per_kg.toLocaleString()}}–${{p.price.high_vnd_per_kg.toLocaleString()}}
     VND/kg<br><small>${{p.price.assumption}}</small></p>
-    <p><img src="/lots/${{p.id}}/qr.svg" style="width:160px;height:160px"
-    alt="QR to verification page"><br>
-    <a href="/verify/${{p.id}}">Public verification page · Trang xác minh</a></p></div>`;
+    ${{qr}}</div>`;
 }};
+document.getElementById('go').onclick = () => run('lots');
+document.getElementById('check').onclick = () => run('check');
 </script></body></html>"""
 
 
@@ -177,7 +185,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
-        if parsed.path.rstrip("/") != "/lots":
+        route = parsed.path.rstrip("/")
+        if route not in ("/lots", "/check"):
             self._json(404, {"error": "not found"})
             return
         length = int(self.headers.get("Content-Length") or 0)
@@ -186,15 +195,16 @@ class Handler(BaseHTTPRequestHandler):
             return
         qs = parse_qs(parsed.query)
         try:
-            passport = STORE.register(
-                self.rfile.read(length),
-                crop=(qs.get("crop") or ["generic"])[0],
-                note=(qs.get("note") or [""])[0][:200],
-            )
+            data = self.rfile.read(length)
+            crop = (qs.get("crop") or ["generic"])[0]
+            passport = (STORE.check(data, crop=crop) if route == "/check"
+                        else STORE.register(
+                            data, crop=crop,
+                            note=(qs.get("note") or [""])[0][:200]))
         except Exception as exc:  # unreadable image etc. — say so plainly
             self._json(422, {"error": f"could not analyze image: {exc}"})
             return
-        self._json(201, passport)
+        self._json(200 if route == "/check" else 201, passport)
 
     def log_message(self, *args) -> None:  # keep demo output clean
         pass

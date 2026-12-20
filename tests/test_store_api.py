@@ -36,6 +36,12 @@ def main() -> int:
         p3 = store.register(to_bytes(img_b), crop="pomelo")
         assert p3["best_match"]["verdict"] == "new", p3["best_match"]
 
+        # Buyer-side check: flags reuse, stores nothing.
+        chk = store.check(to_bytes(variant, quality=55), crop="mango")
+        assert chk["stored"] is False
+        assert chk["best_match"]["verdict"] in ("duplicate", "suspicious"), chk
+        assert len(store.list()) == 3
+
         assert store.get(p1["id"])["sha256"] == p1["sha256"]
         assert len(store.list()) == 3
         assert store.image_path(p1["id"]).exists()
@@ -80,6 +86,19 @@ def main() -> int:
                 raise AssertionError("QR for unknown lot was served")
             except urllib.error.HTTPError as e:
                 assert e.code == 404
+            # /check over HTTP: same photo flags itself, nothing stored.
+            req = urllib.request.Request(
+                base + "/check?crop=lime",
+                data=to_bytes(synthetic_lot(303), quality=60), method="POST")
+            with urllib.request.urlopen(req) as r:
+                assert r.status == 200
+                checked = json.load(r)
+            assert checked["stored"] is False
+            assert checked["best_match"]["lot_id"] == created["id"]
+            assert checked["best_match"]["verdict"] in (
+                "duplicate", "suspicious"), checked
+            with urllib.request.urlopen(base + "/lots") as r:
+                assert len(json.load(r)) == 1
             # Garbage bytes are rejected plainly, not stored.
             bad = urllib.request.Request(base + "/lots", data=b"not-an-image",
                                          method="POST")

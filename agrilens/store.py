@@ -64,13 +64,8 @@ class LotStore:
         conn.row_factory = sqlite3.Row
         return conn
 
-    def register(self, data: bytes, crop: str = "generic",
-                 note: str = "") -> dict:
-        """Analyze + compare + store one lot photo; return its passport."""
-        fp, img = fingerprint(data)
-        quality = quality_indicators(img)
-        price = price_range(crop, quality["grade"])
-
+    def _best_match(self, fp) -> dict | None:
+        """Strongest match against registered lots, distances included."""
         best = None
         with self._conn() as c:
             rows = c.execute(
@@ -89,6 +84,33 @@ class LotStore:
         if best is not None and best["verdict"] == "new":
             best = {**best, "note": "Closest earlier lot is still 'new' "
                     "(no reuse signal); distances kept for transparency."}
+        return best
+
+    def check(self, data: bytes, crop: str = "generic") -> dict:
+        """Analyze a seller's photo WITHOUT registering it.
+
+        The buyer-side flow: paste a photo from a chat listing and see
+        the preliminary grade, price range and reuse check before any
+        money moves. Nothing is stored.
+        """
+        fp, img = fingerprint(data)
+        quality = quality_indicators(img)
+        return {
+            "stored": False,
+            "sha256": fp.sha256,
+            "quality": quality,
+            "grade": quality["grade"],
+            "price": price_range(crop, quality["grade"]),
+            "best_match": self._best_match(fp),
+        }
+
+    def register(self, data: bytes, crop: str = "generic",
+                 note: str = "") -> dict:
+        """Analyze + compare + store one lot photo; return its passport."""
+        fp, img = fingerprint(data)
+        quality = quality_indicators(img)
+        price = price_range(crop, quality["grade"])
+        best = self._best_match(fp)
 
         lot_id = secrets.token_hex(6)
         created = datetime.now(timezone.utc).isoformat(timespec="seconds")
