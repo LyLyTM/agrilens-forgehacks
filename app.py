@@ -7,6 +7,7 @@ Routes:
   GET  /lots              list passports (JSON)
   GET  /lots/{id}         one passport (JSON)
   GET  /lots/{id}/image   normalized photo (EXIF/GPS stripped)
+  GET  /lots/{id}/qr.svg  QR code (SVG) linking to the verify page
   GET  /verify/{id}       public verification page (QR target)
   GET  /health            {"ok": true}
 
@@ -17,10 +18,14 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import io
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+import qrcode
+import qrcode.image.svg
 
 from agrilens.pricing import CROPS
 from agrilens.store import LotStore
@@ -76,7 +81,9 @@ document.getElementById('go').onclick = async () => {{
     <p>Reuse check: ${{m ? m.explain + ' (lot ' + m.lot_id + ')' : 'first lot registered'}}</p>
     <p>Reference price: ${{p.price.low_vnd_per_kg.toLocaleString()}}–${{p.price.high_vnd_per_kg.toLocaleString()}}
     VND/kg<br><small>${{p.price.assumption}}</small></p>
-    <p><a href="/verify/${{p.id}}">Public verification page · Trang xác minh</a></p></div>`;
+    <p><img src="/lots/${{p.id}}/qr.svg" style="width:160px;height:160px"
+    alt="QR to verification page"><br>
+    <a href="/verify/${{p.id}}">Public verification page · Trang xác minh</a></p></div>`;
 }};
 </script></body></html>"""
 
@@ -102,10 +109,22 @@ Photo SHA-256 <code>{html.escape(p['sha256'][:16])}…</code></p>
 <p><b>Reuse check:</b> {match}</p>
 <p><b>Reference price:</b> {price['low_vnd_per_kg']:,}–{price['high_vnd_per_kg']:,}
 VND/kg<br><small>{html.escape(price['assumption'])}</small></p>
+<p><img src="/lots/{html.escape(p['id'])}/qr.svg" alt="QR to this page"
+style="width:160px;height:160px"><br><small>Scan to open this passport ·
+Quét để mở hộ chiếu lô này</small></p>
 <p class="warn">Preliminary grade from photo only — not a certification.
 Inspect the lot in person before trading.<br>
 Hạng sơ bộ từ ảnh — không phải chứng nhận. Kiểm tra lô trực tiếp trước khi giao dịch.</p>
 </body></html>"""
+
+
+def qr_svg(verify_url: str) -> bytes:
+    """QR (SVG bytes) encoding the public verification URL."""
+    img = qrcode.make(verify_url,
+                      image_factory=qrcode.image.svg.SvgPathImage)
+    buf = io.BytesIO()
+    img.save(buf)
+    return buf.getvalue()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -127,6 +146,16 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         elif path == "/lots":
             self._json(200, STORE.list())
+        elif path.startswith("/lots/") and path.endswith("/qr.svg"):
+            lot_id = path.split("/")[2]
+            if STORE.get(lot_id):
+                base = os.environ.get(
+                    "AGRILENS_PUBLIC_BASE",
+                    f"http://{self.headers.get('Host', '127.0.0.1:8000')}")
+                self._send(200, qr_svg(f"{base.rstrip('/')}/verify/{lot_id}"),
+                           "image/svg+xml")
+            else:
+                self._json(404, {"error": "lot not found"})
         elif path.startswith("/lots/") and path.endswith("/image"):
             img = STORE.image_path(path.split("/")[2])
             if img:

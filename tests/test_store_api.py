@@ -68,6 +68,18 @@ def main() -> int:
                     f"{base}/lots/{created['id']}/image") as r:
                 assert r.headers.get_content_type() == "image/jpeg"
                 assert len(r.read()) > 1000
+            # QR passport: SVG linking to the verify page; 404 unknown.
+            with urllib.request.urlopen(
+                    f"{base}/lots/{created['id']}/qr.svg") as r:
+                assert r.headers.get_content_type() == "image/svg+xml"
+                svg = r.read().decode()
+            assert "<svg" in svg and "<path" in svg, svg[:200]
+            assert f"/lots/{created['id']}/qr.svg" in page
+            try:
+                urllib.request.urlopen(base + "/lots/nope/qr.svg")
+                raise AssertionError("QR for unknown lot was served")
+            except urllib.error.HTTPError as e:
+                assert e.code == 404
             # Garbage bytes are rejected plainly, not stored.
             bad = urllib.request.Request(base + "/lots", data=b"not-an-image",
                                          method="POST")

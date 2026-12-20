@@ -49,7 +49,9 @@ python tests/test_store_api.py   # registry + pricing + HTTP API checks
 Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
 (raw image bytes, `?crop=mango&note=…`) returns the passport JSON,
 `GET /lots/{id}` / `GET /lots` read it back, `GET /verify/{id}` is
-the public verification page (QR target). Nothing leaves the machine.
+the public verification page, and `GET /lots/{id}/qr.svg` serves a QR
+code (SVG) encoding that page's URL (set `AGRILENS_PUBLIC_BASE` when
+deployed behind a public host). Nothing leaves the machine.
 
 ## Status
 
@@ -59,8 +61,9 @@ strongest-match reporting (measured distances, never a bare "fraud"
 verdict), transparent reference price ranges (illustrative demo
 table, ±15%, assumptions printed on every passport), stdlib API +
 upload page + public verify page, all covered by
-`tests/test_store_api.py`. QR passport and real-photo validation
-follow during the build week; submission deadline 2026-12-28 00:00
+`tests/test_store_api.py`. QR passport (SVG endpoint + shown on the upload result and verify
+page, covered by the API test) was pulled forward the same morning;
+real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
