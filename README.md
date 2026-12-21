@@ -45,6 +45,7 @@ python app.py            # http://127.0.0.1:8000 — upload a lot photo
 python tests/test_variants.py    # variant-detection measurements
 python tests/test_store_api.py   # registry + pricing + HTTP API checks
 python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate…)
+python tests/test_quality.py     # grade calibration (bruise/blur/exposure ladders)
 ```
 
 Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
@@ -79,6 +80,17 @@ rotation 0/20 and 60% center crop 6/20 detected; the fingerprint now
 also covers corner crops (80%/70%), a 60% center window, the mirrored
 photo and quarter turns — all 10 adversarial transforms now detect
 20/20 with false positives still 0/190 (`tests/test_adversarial.py`).
+Grade calibration 2026-12-21 (`tests/test_quality.py`, degradation
+ladders on 10 synthetic lots): first run exposed a sharpness cliff
+(66→0 at blur r=1), freshness 0 for a merely underexposed photo, and
+grade A at 2.2x brightness. Fixed with a gradient sharpness scale,
+scene-relative dark-spot threshold (floored, so heavy bruising cannot
+hide itself), freshness-weighted scoring, and a photo-quality gate —
+blurry/blown-out/underexposed photos are capped at grade B with a
+"retake recommended" reason on the passport and verify page. After
+the fix: bruise ladder freshness 100→81→40→0, heavy bruising grades
+C 10/10, blur sharpness 76→59→25→10→6, dark-photo freshness stays
+100 with retake flagged, blown-out photos never grade A.
 Real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
 Asia/Saigon.
 

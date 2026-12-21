@@ -87,6 +87,8 @@ const run = async (mode) => {{
     <p>Quality score ${{p.quality.score}}/100 · sharpness ${{p.quality.sharpness}}
     · freshness ${{p.quality.freshness}} · uniformity ${{p.quality.color_uniformity}}
     · exposure ${{p.quality.exposure}}</p>
+    ${{p.quality.retake_reasons && p.quality.retake_reasons.length
+      ? `<p class="warn">⚠ Retake recommended: ${{p.quality.retake_reasons.join('; ')}}</p>` : ''}}
     <p>Reuse check: ${{m ? m.explain + ' (lot ' + m.lot_id + ')' : 'first lot registered'}}</p>
     <p>Reference price: ${{p.price.low_vnd_per_kg.toLocaleString()}}–${{p.price.high_vnd_per_kg.toLocaleString()}}
     VND/kg<br><small>${{p.price.assumption}}</small></p>
@@ -111,6 +113,10 @@ def verify_html(p: dict, integrity: dict | None = None) -> str:
                f"</small></p>"
     match = (html.escape(m["explain"]) + f' (lot {html.escape(m["lot_id"])})'
              if m else "First lot registered — nothing to compare yet.")
+    retake = ""
+    if q.get("retake_reasons"):
+        retake = ('<p class="warn">⚠ Photo quality: retake recommended — '
+                  + html.escape("; ".join(q["retake_reasons"])) + "</p>")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgriLens verify {html.escape(p['id'])}</title>
@@ -123,6 +129,7 @@ padding:0 1rem;line-height:1.5}} img{{max-width:100%;border-radius:8px}}
 — preliminary grade <b>{html.escape(p['grade'])}</b> (score {q['score']}/100)<br>
 Sharpness {q['sharpness']} · Freshness {q['freshness']} ·
 Color uniformity {q['color_uniformity']} · Exposure {q['exposure']}</p>
+{retake}
 <p>Registered {html.escape(p['created_at'])} (UTC)<br>
 Photo SHA-256 <code>{html.escape(p['sha256'][:16])}…</code></p>
 <p><b>Reuse check:</b> {match}</p>
