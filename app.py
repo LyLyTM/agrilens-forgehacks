@@ -61,6 +61,12 @@ dùng lại kèm số đo, khoảng giá tham khảo minh bạch.</em></p>
 <input type="file" id="photo" accept="image/*">
 <button id="go">Register lot · Đăng ký lô</button>
 <button id="check">Check only, don't register · Chỉ kiểm tra</button>
+<p>For a judgeable grade, fill the frame with one crop in even
+daylight; dark crates, deep shadow and busy backgrounds are read as
+dark spots (measured on real market photos, see
+docs/REAL_PHOTO_VALIDATION.md).<br>
+<em>Để hạng đọc được: chụp một loại hàng chiếm gần hết khung, sáng
+đều; sọt đen, bóng tối sâu và nền rối bị đọc thành vết tối.</em></p>
 <p class="warn">Preliminary grade from photo only — not a certification.
 Inspect the lot in person before trading.</p>
 </div>

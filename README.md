@@ -92,8 +92,16 @@ blurry/blown-out/underexposed photos are capped at grade B with a
 the fix: bruise ladder freshness 100→81→40→0, heavy bruising grades
 C 10/10, blur sharpness 76→59→25→10→6, dark-photo freshness stays
 100 with retake flagged, blown-out photos never grade A.
-Real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
-Asia/Saigon.
+Real-photo validation 2026-12-21 (`docs/REAL_PHOTO_VALIDATION.md`):
+on 11 public market photos, all 17 reuse transforms (basic +
+adversarial) detected 11/11 with false positives 0/55 distinct pairs
+(nearest distinct pair distance 15 vs suspicious threshold 12). The
+preliminary grade is scene-sensitive on real photos — dark crates/
+shadow read as bruising (mango in black crates: grade C), watermelon
+stripes score hue uniformity 0, and sharpness saturates at 100 — so
+the upload page now gives capture guidance (one crop filling the
+frame, even daylight) and the grade stays labeled preliminary.
+Submission deadline 2026-12-28 00:00 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
 
@@ -114,7 +122,10 @@ duplicate/suspicious, distinct lots must stay "new"
 False positives: 0 / 190 distinct-lot pairs. Note: the first version
 missed center-crop entirely (0/20, segment grid misaligns); fixed by
 storing center-crop window fingerprints (100% / 85% / 70%) and taking
-the best window-pair distance. Real-photo validation follows this week.
+the best window-pair distance. The same transforms on 11 real market
+photos also detected 11/11 each with 0/55 false positives — see
+`docs/REAL_PHOTO_VALIDATION.md`, including where the preliminary
+grade is weak on real scenes.
 
 ## Runtime (2026-12-21, `tests/test_benchmark.py`)
 
