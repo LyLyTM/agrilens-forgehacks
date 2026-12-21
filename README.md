@@ -167,3 +167,16 @@ pairwise compare costs ~0.5 ms, so checking a seller's photo against
 1,000 registered lots is ~0.5 s of compare time with a plain linear
 scan — no index or server needed at cooperative scale, and the whole
 pipeline runs offline on modest hardware.
+
+## Demo video
+
+`docs/demo.mp4` (~1.5 min, captioned) walks through the problem,
+registering a lot, the reused-photo flag with measured distances,
+buyer check + QR passport, measured results and honest limits. It is
+rendered from a real demo run by `tools/make_demo_video.py` — every
+grade, price and distance on screen comes from seeding the demo
+registry in that process; narration script in `docs/DEMO_VIDEO.md`.
+Demo lots are labeled synthetic throughout, never field data. The
+synthetic demo scenes follow the capture guidance (fruit filling the
+frame, mid-tone crate): an earlier near-black background graded every
+demo lot C with freshness 0, teaching the opposite of the guidance.

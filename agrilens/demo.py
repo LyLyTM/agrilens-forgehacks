@@ -27,10 +27,14 @@ def synthetic_lot(seed: int, base: tuple[int, int, int],
                   size: int = 480) -> Image.Image:
     """Crate-like scene: dark background + many fruit-ish circles."""
     rng = np.random.default_rng(seed)
-    img = Image.new("RGB", (size, size), (52, 44, 36))
+    # Mid-tone crate and fruit filling the frame, per the capture
+    # guidance: a near-black background reads as bruising to the grade
+    # pipeline (every demo lot graded C, freshness 0) and would teach
+    # judges the opposite of the guidance on the upload page.
+    img = Image.new("RGB", (size, size), (148, 128, 92))
     draw = ImageDraw.Draw(img)
-    for _ in range(46):
-        r = int(rng.integers(26, 58))
+    for _ in range(64):
+        r = int(rng.integers(34, 66))
         x, y = (int(rng.integers(0, size)) for _ in range(2))
         jitter = rng.integers(-28, 29, size=3)
         color = tuple(int(min(255, max(0, c + j)))
