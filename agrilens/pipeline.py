@@ -9,10 +9,20 @@ from __future__ import annotations
 import hashlib
 import io
 import math
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
 from PIL import Image, ImageOps
+from PIL.Image import DecompressionBombError, DecompressionBombWarning
+
+
+# A 20 MB upload can still decode to gigapixels (decompression bomb)
+# and a 1x1 icon cannot be graded. Reject both from the header, before
+# any pixel decode: phone photos are <= ~50 MP, a judgeable lot photo
+# is at least a few dozen pixels on each side.
+MAX_PIXELS = 60_000_000
+MIN_SIDE = 32
 
 
 def load_normalized(data: bytes) -> tuple[Image.Image, str]:
@@ -20,9 +30,27 @@ def load_normalized(data: bytes) -> tuple[Image.Image, str]:
 
     Returns (RGB image with long side <= 512, sha256 of original bytes).
     The stored copy carries no EXIF/GPS because it is re-encoded fresh.
+    Raises ValueError with a plain reason for unusable photos.
     """
     sha = hashlib.sha256(data).hexdigest()
-    img = Image.open(io.BytesIO(data))
+    try:
+        # Our MAX_PIXELS check below is the gate; Pillow's warning at
+        # its own lower limit would only alarm the CLI user.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DecompressionBombWarning)
+            img = Image.open(io.BytesIO(data))  # header only; size known
+    except DecompressionBombError as exc:
+        raise ValueError(f"photo too large to decode safely: {exc}") from exc
+    w, h = img.size
+    if w * h > MAX_PIXELS:
+        raise ValueError(
+            f"photo is {w}x{h} ({w * h // 1_000_000} MP); "
+            f"send at most {MAX_PIXELS // 1_000_000} MP")
+    if min(w, h) < MIN_SIDE:
+        raise ValueError(
+            f"photo is {w}x{h}, too small to grade; "
+            f"send at least {MIN_SIDE}px on each side")
+    img.draft("RGB", (1024, 1024))  # JPEG: decode near target size
     img = ImageOps.exif_transpose(img).convert("RGB")
     img.thumbnail((512, 512), Image.LANCZOS)
     return img, sha

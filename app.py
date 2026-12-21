@@ -22,6 +22,7 @@ import html
 import json
 import io
 import os
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -169,7 +170,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, code: int, obj) -> None:
-        self._send(code, json.dumps(obj).encode(), "application/json")
+        self._send(code, json.dumps(obj, allow_nan=False).encode(),
+                   "application/json")
 
     def do_GET(self) -> None:  # noqa: N802 (http.server API)
         path = urlparse(self.path).path.rstrip("/") or "/"
@@ -182,9 +184,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/lots/") and path.endswith("/qr.svg"):
             lot_id = path.split("/")[2]
             if STORE.get(lot_id):
+                host = self.headers.get("Host", "")
+                # Host is attacker-controlled; only echo a plain
+                # host[:port] into the QR code, never arbitrary text.
+                if not re.fullmatch(r"[A-Za-z0-9.\-]+(:\d{1,5})?", host):
+                    host = "127.0.0.1:8000"
                 base = os.environ.get(
-                    "AGRILENS_PUBLIC_BASE",
-                    f"http://{self.headers.get('Host', '127.0.0.1:8000')}")
+                    "AGRILENS_PUBLIC_BASE", f"http://{host}")
                 self._send(200, qr_svg(f"{base.rstrip('/')}/verify/{lot_id}"),
                            "image/svg+xml")
             else:
@@ -219,7 +225,11 @@ class Handler(BaseHTTPRequestHandler):
         if route not in ("/lots", "/check"):
             self._json(404, {"error": "not found"})
             return
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self._json(400, {"error": "bad Content-Length"})
+            return
         if length <= 0 or length > 20 * 1024 * 1024:
             self._json(400, {"error": "send raw image bytes (max 20 MB)"})
             return

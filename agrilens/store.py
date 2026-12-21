@@ -81,7 +81,8 @@ class LotStore:
                     c.execute(f"ALTER TABLE lots ADD COLUMN {col} TEXT")
 
     def _conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=10)
+        conn.execute("PRAGMA busy_timeout=10000")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -206,7 +207,12 @@ class LotStore:
         p = self.get(lot_id)
         if not p:
             return None
-        path = self.data_dir / "images" / p["image_file"]
+        # image_file comes from the DB: a tampered row must not turn
+        # /lots/{id}/image into an arbitrary-file read.
+        images = (self.data_dir / "images").resolve()
+        path = (images / p["image_file"]).resolve()
+        if path.parent != images:
+            return None
         return path if path.exists() else None
 
     @staticmethod

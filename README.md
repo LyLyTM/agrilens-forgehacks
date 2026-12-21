@@ -49,6 +49,7 @@ python tests/test_quality.py     # grade calibration (bruise/blur/exposure ladde
 python tests/test_benchmark.py   # per-photo runtime benchmark
 python tests/test_cli.py         # offline field CLI checks
 python tests/test_demo_export.py # demo seeding + CSV export checks
+python tests/test_hardening.py   # hostile/degenerate upload + DB-row checks
 ```
 
 Offline field CLI (same SQLite registry, no server/network — for a
@@ -132,7 +133,14 @@ check and data volume added 2026-12-21, covered by `tests/test_cli.py`.
 One-command demo seeding (`demo`, labeled synthetic lots + a reused-
 photo example that must flag) and CSV registry export (`export`) for
 cooperative record-keeping added 2026-12-21, covered by
-`tests/test_demo_export.py`. Submission deadline 2026-12-28 00:00 Asia/Saigon.
+`tests/test_demo_export.py`. Upload hardening 2026-12-22
+(`tests/test_hardening.py`): photos under 32px/side or over 60 MP are
+rejected from the header before decoding (a 1x1 photo previously
+produced a NaN score; a small file can still claim gigapixels), a
+tampered DB row cannot point the image endpoint outside the images
+folder, a hostile Host header is not echoed into the QR code, and a
+malformed Content-Length gets a plain 400. Submission deadline
+2026-12-28 00:00 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
 

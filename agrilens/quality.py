@@ -11,6 +11,8 @@ from PIL import Image
 
 
 def _laplacian_variance(gray: np.ndarray) -> float:
+    if gray.shape[0] < 3 or gray.shape[1] < 3:
+        return 0.0  # too small to judge; empty slice var() would be NaN
     lap = (-4 * gray[1:-1, 1:-1] + gray[:-2, 1:-1] + gray[2:, 1:-1]
            + gray[1:-1, :-2] + gray[1:-1, 2:])
     return float(lap.var())
