@@ -66,7 +66,13 @@ upload page + public verify page, all covered by
 `tests/test_store_api.py`. QR passport (SVG endpoint + shown on the upload result and verify
 page, covered by the API test) was pulled forward the same morning;
 buyer-side `/check` mode (analyze without registering) added the
-same morning; real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
+same morning. Integrity seals added 2026-12-21: every passport stores
+the SHA-256 of the stored (EXIF-stripped) photo plus a `passport_hash`
+sealing all passport fields; `GET /lots/{id}/integrity` recomputes
+both, so editing the stored photo or a DB field (grade, price, match)
+after registration is detectable — the verify page shows the seal
+state. Covered by tamper tests in `tests/test_store_api.py`.
+Real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)

@@ -8,6 +8,7 @@ the passport says "similar to lot X at distance …", never "fraud".
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 import sqlite3
@@ -31,12 +32,28 @@ CREATE TABLE IF NOT EXISTS lots (
     grade TEXT NOT NULL,
     price TEXT NOT NULL,
     best_match TEXT,
-    image_file TEXT NOT NULL
+    image_file TEXT NOT NULL,
+    stored_image_sha256 TEXT,
+    passport_hash TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_lots_sha ON lots(sha256);
 """
 
 _VERDICT_RANK = {"duplicate": 2, "suspicious": 1, "new": 0}
+
+# Fields sealed by passport_hash: editing any of them in the DB (grade,
+# price, match, timestamps...) breaks the hash, so a passport shown in a
+# dispute can be checked against what was registered.
+_SEALED_FIELDS = ("id", "created_at", "crop", "note", "sha256",
+                  "fingerprint", "quality", "grade", "price",
+                  "best_match", "image_file", "stored_image_sha256")
+
+
+def passport_hash(passport: dict) -> str:
+    core = {k: passport.get(k) for k in _SEALED_FIELDS}
+    blob = json.dumps(core, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode()
+    return hashlib.sha256(blob).hexdigest()
 
 
 def _fp_from_dict(d: dict) -> Fingerprint:
@@ -58,6 +75,10 @@ class LotStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(lots)")}
+            for col in ("stored_image_sha256", "passport_hash"):
+                if col not in cols:  # pre-integrity DB: migrate in place
+                    c.execute(f"ALTER TABLE lots ADD COLUMN {col} TEXT")
 
     def _conn(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path)
@@ -116,7 +137,9 @@ class LotStore:
         created = datetime.now(timezone.utc).isoformat(timespec="seconds")
         image_file = f"{fp.sha256[:16]}-{lot_id}.jpg"
         # Normalized copy only: re-encoded fresh, so no EXIF/GPS survives.
-        img.save(self.data_dir / "images" / image_file, "JPEG", quality=88)
+        img_path = self.data_dir / "images" / image_file
+        img.save(img_path, "JPEG", quality=88)
+        stored_sha = hashlib.sha256(img_path.read_bytes()).hexdigest()
 
         passport = {
             "id": lot_id,
@@ -130,18 +153,41 @@ class LotStore:
             "price": price,
             "best_match": best,
             "image_file": image_file,
+            "stored_image_sha256": stored_sha,
         }
+        passport["passport_hash"] = passport_hash(passport)
         with self._conn() as c:
             c.execute(
                 "INSERT INTO lots (id, created_at, crop, note, sha256,"
                 " fingerprint, quality, grade, price, best_match,"
-                " image_file) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                " image_file, stored_image_sha256, passport_hash)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (lot_id, created, passport["crop"], note, fp.sha256,
                  json.dumps(passport["fingerprint"]), json.dumps(quality),
                  quality["grade"], json.dumps(price),
-                 json.dumps(best) if best else None, image_file),
+                 json.dumps(best) if best else None, image_file,
+                 stored_sha, passport["passport_hash"]),
             )
         return passport
+
+    def verify_integrity(self, lot_id: str) -> dict | None:
+        """Recompute both seals; tampering with image or DB breaks one."""
+        p = self.get(lot_id)
+        if not p:
+            return None
+        if not p.get("passport_hash") or not p.get("stored_image_sha256"):
+            return {"lot_id": lot_id, "ok": False,
+                    "reason": "legacy passport registered before "
+                              "integrity sealing; cannot verify"}
+        img = self.image_path(lot_id)
+        image_ok = bool(img) and hashlib.sha256(
+            img.read_bytes()).hexdigest() == p["stored_image_sha256"]
+        hash_ok = passport_hash(p) == p["passport_hash"]
+        return {"lot_id": lot_id, "ok": image_ok and hash_ok,
+                "stored_image_ok": image_ok,
+                "passport_hash_ok": hash_ok,
+                "stored_image_sha256": p["stored_image_sha256"],
+                "passport_hash": p["passport_hash"]}
 
     def get(self, lot_id: str) -> dict | None:
         with self._conn() as c:
@@ -178,4 +224,6 @@ class LotStore:
             "best_match": json.loads(row["best_match"])
             if row["best_match"] else None,
             "image_file": row["image_file"],
+            "stored_image_sha256": row["stored_image_sha256"],
+            "passport_hash": row["passport_hash"],
         }

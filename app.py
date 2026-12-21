@@ -9,6 +9,7 @@ Routes:
   GET  /lots/{id}         one passport (JSON)
   GET  /lots/{id}/image   normalized photo (EXIF/GPS stripped)
   GET  /lots/{id}/qr.svg  QR code (SVG) linking to the verify page
+  GET  /lots/{id}/integrity  recompute image + passport seals (JSON)
   GET  /verify/{id}       public verification page (QR target)
   GET  /health            {"ok": true}
 
@@ -96,8 +97,18 @@ document.getElementById('check').onclick = () => run('check');
 </script></body></html>"""
 
 
-def verify_html(p: dict) -> str:
+def verify_html(p: dict, integrity: dict | None = None) -> str:
     q, price, m = p["quality"], p["price"], p["best_match"]
+    seal = ""
+    if integrity:
+        state = ("✓ seals intact — stored photo and passport fields "
+                 "match registration" if integrity.get("ok") else
+                 "⚠ seal check failed — record may have been altered "
+                 "after registration")
+        seal = f"<p><b>Integrity:</b> {html.escape(state)}<br>" \
+               f"<small>Passport hash <code>" \
+               f"{html.escape((p.get('passport_hash') or '')[:16])}…</code>" \
+               f"</small></p>"
     match = (html.escape(m["explain"]) + f' (lot {html.escape(m["lot_id"])})'
              if m else "First lot registered — nothing to compare yet.")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -115,6 +126,7 @@ Color uniformity {q['color_uniformity']} · Exposure {q['exposure']}</p>
 <p>Registered {html.escape(p['created_at'])} (UTC)<br>
 Photo SHA-256 <code>{html.escape(p['sha256'][:16])}…</code></p>
 <p><b>Reuse check:</b> {match}</p>
+{seal}
 <p><b>Reference price:</b> {price['low_vnd_per_kg']:,}–{price['high_vnd_per_kg']:,}
 VND/kg<br><small>{html.escape(price['assumption'])}</small></p>
 <p><img src="/lots/{html.escape(p['id'])}/qr.svg" alt="QR to this page"
@@ -164,6 +176,10 @@ class Handler(BaseHTTPRequestHandler):
                            "image/svg+xml")
             else:
                 self._json(404, {"error": "lot not found"})
+        elif path.startswith("/lots/") and path.endswith("/integrity"):
+            result = STORE.verify_integrity(path.split("/")[2])
+            self._json(200 if result else 404,
+                       result or {"error": "lot not found"})
         elif path.startswith("/lots/") and path.endswith("/image"):
             img = STORE.image_path(path.split("/")[2])
             if img:
@@ -176,7 +192,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/verify/"):
             p = STORE.get(path.split("/")[2])
             if p:
-                self._send(200, verify_html(p).encode(),
+                self._send(200, verify_html(
+                    p, STORE.verify_integrity(p["id"])).encode(),
                            "text/html; charset=utf-8")
             else:
                 self._json(404, {"error": "lot not found"})

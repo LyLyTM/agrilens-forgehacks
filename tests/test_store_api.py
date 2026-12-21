@@ -42,6 +42,26 @@ def main() -> int:
         assert chk["best_match"]["verdict"] in ("duplicate", "suspicious"), chk
         assert len(store.list()) == 3
 
+        # Integrity seals: intact at registration, break on tampering.
+        assert store.verify_integrity(p1["id"])["ok"] is True
+        assert store.verify_integrity("nope") is None
+        img_path = store.image_path(p3["id"])
+        original = img_path.read_bytes()
+        img_path.write_bytes(original + b"tamper")
+        broken = store.verify_integrity(p3["id"])
+        assert broken["ok"] is False and broken["stored_image_ok"] is False
+        assert broken["passport_hash_ok"] is True
+        img_path.write_bytes(original)
+        assert store.verify_integrity(p3["id"])["ok"] is True
+        import sqlite3
+        with sqlite3.connect(store.db_path) as c:
+            forged_grade = "C" if p2["grade"] != "C" else "A"
+            c.execute("UPDATE lots SET grade=? WHERE id=?",
+                      (forged_grade, p2["id"]))
+        forged = store.verify_integrity(p2["id"])
+        assert forged["ok"] is False and forged["passport_hash_ok"] is False
+        assert forged["stored_image_ok"] is True
+
         assert store.get(p1["id"])["sha256"] == p1["sha256"]
         assert len(store.list()) == 3
         assert store.image_path(p1["id"]).exists()
@@ -70,6 +90,11 @@ def main() -> int:
             with urllib.request.urlopen(f"{base}/verify/{created['id']}") as r:
                 page = r.read().decode()
             assert "not a certification" in page and created["id"] in page
+            assert "seals intact" in page
+            with urllib.request.urlopen(
+                    f"{base}/lots/{created['id']}/integrity") as r:
+                seal = json.load(r)
+            assert seal["ok"] is True and seal["passport_hash"]
             with urllib.request.urlopen(
                     f"{base}/lots/{created['id']}/image") as r:
                 assert r.headers.get_content_type() == "image/jpeg"
