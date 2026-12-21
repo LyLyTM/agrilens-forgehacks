@@ -16,6 +16,8 @@ register/check (duplicate or suspicious), so shell scripts can gate on it.
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import os
 import sys
@@ -101,6 +103,11 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--note", default="",
                            help="free-text note stored on the passport")
     sub.add_parser("list", help="list registered lots, newest first")
+    sub.add_parser("demo", help="seed labeled synthetic demo lots "
+                   "(incl. one reused photo) to try the app instantly")
+    p_exp = sub.add_parser("export", help="export lot registry as CSV "
+                           "(cooperative record-keeping)")
+    p_exp.add_argument("--out", help="CSV path (default stdout)")
     for name, help_text in (("show", "print one passport"),
                             ("verify", "recompute a passport's seals")):
         p = sub.add_parser(name, help=help_text)
@@ -118,6 +125,46 @@ def main(argv: list[str] | None = None) -> int:
                 result = store.check(data, crop=args.crop)
             _emit(args, result)
             return 2 if _flagged(result) else 0
+        if args.cmd == "demo":
+            from .demo import seed_demo
+            lots = seed_demo(store)
+            if args.json:
+                print(json.dumps(lots, ensure_ascii=False, indent=2))
+            else:
+                for lot in lots:
+                    verdict = (lot.get("best_match") or {}).get(
+                        "verdict", "—")
+                    print(f"{lot['id']}  {lot['crop']:<12} "
+                          f"grade {lot['grade']}  reuse: {verdict}  "
+                          f"{lot['note']}")
+                print("Demo lots are synthetic and labeled as such. "
+                      "Start the web app (python app.py) and open "
+                      "/verify/<lot-id> or scan its QR.")
+            return 0
+        if args.cmd == "export":
+            lots = store.list()
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow(["lot_id", "created_at", "crop", "grade",
+                             "price_low_vnd_per_kg", "price_high_vnd_per_kg",
+                             "reuse_verdict", "closest_lot",
+                             "dhash_dist", "phash_dist",
+                             "passport_hash", "note"])
+            for lot in lots:
+                match = lot.get("best_match") or {}
+                writer.writerow([
+                    lot["id"], lot["created_at"], lot["crop"], lot["grade"],
+                    lot["price"]["low_vnd_per_kg"],
+                    lot["price"]["high_vnd_per_kg"],
+                    match.get("verdict", ""), match.get("lot_id", ""),
+                    match.get("dhash_dist", ""), match.get("phash_dist", ""),
+                    lot.get("passport_hash") or "", lot.get("note", "")])
+            if args.out:
+                Path(args.out).write_text(buf.getvalue(), encoding="utf-8")
+                print(f"exported {len(lots)} lots to {args.out}")
+            else:
+                print(buf.getvalue(), end="")
+            return 0
         if args.cmd == "list":
             lots = store.list()
             if args.json:

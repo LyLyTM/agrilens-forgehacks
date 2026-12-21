@@ -48,6 +48,7 @@ python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate�
 python tests/test_quality.py     # grade calibration (bruise/blur/exposure ladders)
 python tests/test_benchmark.py   # per-photo runtime benchmark
 python tests/test_cli.py         # offline field CLI checks
+python tests/test_demo_export.py # demo seeding + CSV export checks
 ```
 
 Offline field CLI (same SQLite registry, no server/network — for a
@@ -58,7 +59,15 @@ python -m agrilens register lot.jpg --crop mango --note "orchard A"
 python -m agrilens check seller-photo.jpg --crop mango   # stores nothing
 python -m agrilens list
 python -m agrilens verify <lot-id>   # recompute integrity seals
+python -m agrilens demo              # seed labeled synthetic demo lots
+python -m agrilens export --out lots.csv   # cooperative record-keeping
 ```
+
+`demo` registers four clearly-labeled synthetic lots plus one reused
+photo (center-crop + recompress of the first lot) that must come back
+flagged — so the reuse check, grades, QR/verify pages and CSV export
+are visible in under a minute with no photos of your own. Demo lots
+are labeled synthetic in their notes, never field data.
 
 Exit code 2 means reuse was flagged (duplicate/suspicious), so shell
 scripts can gate on it; `--json` prints the full passport. Or run the
@@ -120,7 +129,10 @@ frame, even daylight) and the grade stays labeled preliminary.
 Offline field CLI (`python -m agrilens register/check/list/show/verify`,
 exit 2 on reuse flag, `--json` for scripting) + Dockerfile with health
 check and data volume added 2026-12-21, covered by `tests/test_cli.py`.
-Submission deadline 2026-12-28 00:00 Asia/Saigon.
+One-command demo seeding (`demo`, labeled synthetic lots + a reused-
+photo example that must flag) and CSV registry export (`export`) for
+cooperative record-keeping added 2026-12-21, covered by
+`tests/test_demo_export.py`. Submission deadline 2026-12-28 00:00 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
 
