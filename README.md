@@ -44,6 +44,7 @@ pip install -r requirements.txt
 python app.py            # http://127.0.0.1:8000 — upload a lot photo
 python tests/test_variants.py    # variant-detection measurements
 python tests/test_store_api.py   # registry + pricing + HTTP API checks
+python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate…)
 ```
 
 Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
@@ -72,6 +73,12 @@ sealing all passport fields; `GET /lots/{id}/integrity` recomputes
 both, so editing the stored photo or a DB field (grade, price, match)
 after registration is detectable — the verify page shows the seal
 state. Covered by tamper tests in `tests/test_store_api.py`.
+Adversarial hardening 2026-12-21: disguised-reuse transforms first
+measured offset crops 0/20, horizontal flip 1/20, 90/180-degree
+rotation 0/20 and 60% center crop 6/20 detected; the fingerprint now
+also covers corner crops (80%/70%), a 60% center window, the mirrored
+photo and quarter turns — all 10 adversarial transforms now detect
+20/20 with false positives still 0/190 (`tests/test_adversarial.py`).
 Real-photo validation follows during the build week; submission deadline 2026-12-28 00:00
 Asia/Saigon.
 
@@ -83,13 +90,13 @@ duplicate/suspicious, distinct lots must stay "new"
 
 | Variant | Detected | Mean dHash dist | Mean pHash dist |
 |---|---|---|---|
-| JPEG q60 recompress | 20/20 | 0.1 | 0.1 |
-| Resize 50% | 20/20 | 0.1 | 0.0 |
-| Center crop 80% | 20/20 | 3.5 | 4.1 |
-| Brightness +20% | 20/20 | 0.3 | 0.2 |
-| Brightness −20% | 20/20 | 0.3 | 0.0 |
-| Rotate 3° | 20/20 | 3.9 | 3.8 |
-| Blur (re-photo proxy) | 20/20 | 0.1 | 0.0 |
+| JPEG q60 recompress | 20/20 | 0.0 | 0.0 |
+| Resize 50% | 20/20 | 0.0 | 0.0 |
+| Center crop 80% | 20/20 | 3.5 | 4.0 |
+| Brightness +20% | 20/20 | 0.0 | 0.0 |
+| Brightness −20% | 20/20 | 0.0 | 0.0 |
+| Rotate 3° | 20/20 | 2.9 | 3.2 |
+| Blur (re-photo proxy) | 20/20 | 0.0 | 0.0 |
 
 False positives: 0 / 190 distinct-lot pairs. Note: the first version
 missed center-crop entirely (0/20, segment grid misaligns); fixed by

@@ -91,7 +91,7 @@ def histogram_similarity(a: list[float], b: list[float]) -> float:
     return float(sum(min(x, y) for x, y in zip(a, b)))
 
 
-WINDOW_FRACTIONS = (1.0, 0.85, 0.7)
+WINDOW_FRACTIONS = (1.0, 0.85, 0.7, 0.6)
 
 
 def _center_crop(img: Image.Image, fraction: float) -> Image.Image:
@@ -99,6 +99,29 @@ def _center_crop(img: Image.Image, fraction: float) -> Image.Image:
     cw, ch = int(w * fraction), int(h * fraction)
     x, y = (w - cw) // 2, (h - ch) // 2
     return img.crop((x, y, x + cw, y + ch))
+
+
+def _window_images(img: Image.Image) -> list[Image.Image]:
+    """Views a reused photo commonly arrives in (measured 2026-12-21).
+
+    Center crops alone missed offset crops (0/20), horizontal flips
+    (1/20) and 90/180-degree rotations (0/20) in adversarial tests, so
+    the fingerprint also covers corner crops at 80%/70%, the mirrored
+    photo, and quarter turns. Each view contributes one (dHash, pHash)
+    pair; compare() takes the best pair distance, and the false-
+    positive rate of the enlarged set is measured in the tests.
+    """
+    w, h = img.size
+    views = [img if f == 1.0 else _center_crop(img, f)
+             for f in WINDOW_FRACTIONS]
+    for fraction in (0.8, 0.7):
+        cw, ch = int(w * fraction), int(h * fraction)
+        for x in (0, w - cw):
+            for y in (0, h - ch):
+                views.append(img.crop((x, y, x + cw, y + ch)))
+    views.append(ImageOps.mirror(img))
+    views.extend(img.rotate(angle, expand=True) for angle in (90, 180, 270))
+    return views
 
 
 @dataclass
@@ -127,10 +150,7 @@ class Fingerprint:
 
 def fingerprint(data: bytes) -> tuple[Fingerprint, Image.Image]:
     img, sha = load_normalized(data)
-    windows = []
-    for fraction in WINDOW_FRACTIONS:
-        win = img if fraction == 1.0 else _center_crop(img, fraction)
-        windows.append((dhash(win), phash(win)))
+    windows = [(dhash(win), phash(win)) for win in _window_images(img)]
     fp = Fingerprint(
         sha256=sha,
         dhash=windows[0][0],
