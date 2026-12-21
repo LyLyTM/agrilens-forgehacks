@@ -46,6 +46,7 @@ python tests/test_variants.py    # variant-detection measurements
 python tests/test_store_api.py   # registry + pricing + HTTP API checks
 python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate…)
 python tests/test_quality.py     # grade calibration (bruise/blur/exposure ladders)
+python tests/test_benchmark.py   # per-photo runtime benchmark
 ```
 
 Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
@@ -114,3 +115,13 @@ False positives: 0 / 190 distinct-lot pairs. Note: the first version
 missed center-crop entirely (0/20, segment grid misaligns); fixed by
 storing center-crop window fingerprints (100% / 85% / 70%) and taking
 the best window-pair distance. Real-photo validation follows this week.
+
+## Runtime (2026-12-21, `tests/test_benchmark.py`)
+
+Measured on the build machine, synthetic lots: fingerprint ~56 ms +
+quality indicators ~28 ms per 480px photo (~84 ms end to end); a
+phone-sized 3000×2000 JPEG (514 KB) takes ~247 ms + ~15 ms. One
+pairwise compare costs ~0.5 ms, so checking a seller's photo against
+1,000 registered lots is ~0.5 s of compare time with a plain linear
+scan — no index or server needed at cooperative scale, and the whole
+pipeline runs offline on modest hardware.
