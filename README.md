@@ -199,3 +199,10 @@ synthetic on every image.
 
 ![Lot passport](docs/gallery/01-lot-passport.png)
 ![Reused photo flagged](docs/gallery/02-reused-photo-flagged.png)
+
+## License
+
+MIT — see `LICENSE`. Verified 2026-12-22 from a fresh clone with a
+clean virtualenv (`pip install -r requirements.txt`): all 8 test
+suites pass, `python -m agrilens demo` seeds and flags the reused
+photo, and `python app.py` serves HTTP 200.
