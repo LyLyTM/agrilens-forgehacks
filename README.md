@@ -188,3 +188,14 @@ Demo lots are labeled synthetic throughout, never field data. The
 synthetic demo scenes follow the capture guidance (fruit filling the
 frame, mid-tone crate): an earlier near-black background graded every
 demo lot C with freshness 0, teaching the opposite of the guidance.
+
+## Gallery
+
+Devpost gallery images in `docs/gallery/` (lot passport, reused-photo
+flag, buyer check + QR, measured validation), rendered from a real
+demo run by `tools/make_gallery.py` with the same honesty rule as the
+video: numbers come from the seeded demo registry, demo lots labeled
+synthetic on every image.
+
+![Lot passport](docs/gallery/01-lot-passport.png)
+![Reused photo flagged](docs/gallery/02-reused-photo-flagged.png)
