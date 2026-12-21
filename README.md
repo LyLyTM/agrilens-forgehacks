@@ -47,7 +47,23 @@ python tests/test_store_api.py   # registry + pricing + HTTP API checks
 python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate…)
 python tests/test_quality.py     # grade calibration (bruise/blur/exposure ladders)
 python tests/test_benchmark.py   # per-photo runtime benchmark
+python tests/test_cli.py         # offline field CLI checks
 ```
+
+Offline field CLI (same SQLite registry, no server/network — for a
+laptop at a collection point):
+
+```bash
+python -m agrilens register lot.jpg --crop mango --note "orchard A"
+python -m agrilens check seller-photo.jpg --crop mango   # stores nothing
+python -m agrilens list
+python -m agrilens verify <lot-id>   # recompute integrity seals
+```
+
+Exit code 2 means reuse was flagged (duplicate/suspicious), so shell
+scripts can gate on it; `--json` prints the full passport. Or run the
+demo server in Docker: `docker build -t agrilens . && docker run
+-p 8000:8000 -v agrilens-data:/app/data agrilens`.
 
 Stdlib HTTP server + SQLite (`./data`, gitignored): `POST /lots`
 (raw image bytes, `?crop=mango&note=…`) returns the passport JSON,
@@ -101,6 +117,9 @@ shadow read as bruising (mango in black crates: grade C), watermelon
 stripes score hue uniformity 0, and sharpness saturates at 100 — so
 the upload page now gives capture guidance (one crop filling the
 frame, even daylight) and the grade stays labeled preliminary.
+Offline field CLI (`python -m agrilens register/check/list/show/verify`,
+exit 2 on reuse flag, `--json` for scripting) + Dockerfile with health
+check and data volume added 2026-12-21, covered by `tests/test_cli.py`.
 Submission deadline 2026-12-28 00:00 Asia/Saigon.
 
 ## Measured variant detection (2026-12-21, synthetic lots)
