@@ -42,6 +42,8 @@ models, no external APIs — so anyone can re-run it offline:
 ```bash
 pip install -r requirements.txt
 python app.py            # http://127.0.0.1:8000 — upload a lot photo
+python tools/run_all_tests.py   # all 8 suites, one verdict line each
+                                # (--quick skips the timing benchmark)
 python tests/test_variants.py    # variant-detection measurements
 python tests/test_store_api.py   # registry + pricing + HTTP API checks
 python tests/test_adversarial.py # disguised-reuse transforms (flip/crop/rotate…)
