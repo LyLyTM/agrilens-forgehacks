@@ -1,6 +1,6 @@
 # Demo video — AgriLens AI (ForgeHacks)
 
-`docs/demo.mp4` (~1.5 min, captioned, works muted) is rendered from a
+`docs/demo.mp4` (1:43, captioned, works muted) is rendered from a
 real demo run by `tools/make_demo_video.py`: every grade, price and
 distance on screen comes from seeding the demo registry in that
 process. Demo lots are labeled synthetic in the video and in their

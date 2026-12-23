@@ -180,7 +180,7 @@ pipeline runs offline on modest hardware.
 
 ## Demo video
 
-`docs/demo.mp4` (~1.5 min, captioned) walks through the problem,
+`docs/demo.mp4` (1:43, captioned) walks through the problem,
 registering a lot, the reused-photo flag with measured distances,
 buyer check + QR passport, measured results and honest limits. It is
 rendered from a real demo run by `tools/make_demo_video.py` — every
@@ -201,6 +201,8 @@ synthetic on every image.
 
 ![Lot passport](docs/gallery/01-lot-passport.png)
 ![Reused photo flagged](docs/gallery/02-reused-photo-flagged.png)
+![Buyer check + QR passport](docs/gallery/03-buyer-check-qr.png)
+![Measured validation](docs/gallery/04-measured-validation.png)
 
 ## License
 
