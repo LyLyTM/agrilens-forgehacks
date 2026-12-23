@@ -34,8 +34,14 @@ models, no external APIs — so anyone can re-run it offline:
   during the ForgeHacks build window, starting 2026-12-21 00:00
   Asia/Saigon** (12:00 ET 2026-12-20).
 - AI coding tools were used during development and are disclosed here
-  and in the Devpost submission. The product's own "AI" is the
-  classical vision pipeline above — no LLM API calls at runtime.
+  and in the Devpost submission. Separately, the product's own AI/ML
+  component is the computer-vision pipeline above: multi-window
+  perceptual fingerprinting for reused-photo detection plus an
+  explainable quality grader whose thresholds were calibrated on
+  degradation ladders and adversarial transforms (see Measured
+  validation). It is deliberately classical CV — no pretrained model
+  and no LLM/API call at runtime — so it runs offline on modest
+  hardware and every verdict shows its measured evidence.
 
 ## Run it
 
