@@ -27,7 +27,24 @@ SUITES = [
 ]
 
 
+def check_dependencies() -> bool:
+    missing = []
+    for module in ("PIL", "numpy", "qrcode"):
+        try:
+            __import__(module)
+        except ImportError:
+            missing.append(module)
+    if missing:
+        print(f"Missing dependencies: {', '.join(missing)}")
+        print("Install them first:  pip install -r requirements.txt")
+        print("(A virtualenv is recommended; see README Quick start.)")
+        return False
+    return True
+
+
 def main() -> int:
+    if not check_dependencies():
+        return 2
     quick = "--quick" in sys.argv[1:]
     suites = [s for s in SUITES if not (quick and s == "test_benchmark.py")]
     failed = []
