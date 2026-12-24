@@ -1,6 +1,6 @@
 # Demo video — AgriLens AI (ForgeHacks)
 
-`docs/demo.mp4` (1:43, captioned, works muted) is rendered from a
+`docs/demo.mp4` (2:27, captioned, works muted) is rendered from a
 real demo run by `tools/make_demo_video.py`: every grade, price and
 distance on screen comes from seeding the demo registry in that
 process. Demo lots are labeled synthetic in the video and in their
@@ -38,10 +38,20 @@ python3 tools/make_demo_video.py   # needs ffmpeg
    transforms detected on synthetic lots with zero false positives;
    17/17 transforms on 11 real market photos, also zero false
    positives. About 84 ms per photo, fully offline, no LLM API.
-7. **Honest limits** — the grade is preliminary from one photo, not a
+7. **How the AI works** — a computer-vision pipeline, not an LLM
+   wrapper: multi-window dHash/pHash fingerprints, segment hashes,
+   HSV histogram, sharpness and dark-spot detection. Classical CV on
+   purpose — no pretrained model, no AI API, fully auditable offline.
+8. **Honest limits** — the grade is preliminary from one photo, not a
    certification; busy backgrounds can mislead it, so capture
    guidance and a retake gate are built in. The price table is an
    illustrative demo assumption.
-8. **Try it** — clone the repo, `python -m agrilens demo`, then
+9. **Offline CLI** — register, check and verify from the terminal
+   with no signal at the weighing point; exit code 2 flags a reused
+   photo, `--json` and CSV export serve scripts and cooperatives.
+10. **Verify it yourself** — eight reproducible test suites ship in
+    the repo; `python tools/run_all_tests.py` passes 8/8, including
+    hardening tests that reject hostile uploads from the file header.
+11. **Try it** — clone the repo, `python -m agrilens demo`, then
    `python app.py`. All code was written new in the ForgeHacks build
    window; AI coding tools are disclosed in the README.

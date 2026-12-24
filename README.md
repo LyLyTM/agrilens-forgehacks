@@ -186,9 +186,11 @@ pipeline runs offline on modest hardware.
 
 ## Demo video
 
-`docs/demo.mp4` (1:43, captioned) walks through the problem,
+`docs/demo.mp4` (2:27, captioned) walks through the problem,
 registering a lot, the reused-photo flag with measured distances,
-buyer check + QR passport, measured results and honest limits. It is
+buyer check + QR passport, measured results, how the CV pipeline
+works, honest limits, the offline CLI and how judges can re-run
+all eight test suites. It is
 rendered from a real demo run by `tools/make_demo_video.py` — every
 grade, price and distance on screen comes from seeding the demo
 registry in that process; narration script in `docs/DEMO_VIDEO.md`.
