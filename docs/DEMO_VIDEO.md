@@ -1,12 +1,16 @@
 # Demo video — AgriLens AI (ForgeHacks)
 
-`docs/demo.mp4` (2:27, captioned, works muted) is rendered from a
-real demo run by `tools/make_demo_video.py`: every grade, price and
-distance on screen comes from seeding the demo registry in that
-process. Demo lots are labeled synthetic in the video and in their
-passport notes — never presented as field data.
+`docs/demo.mp4` (2:37, English voice-over with subtitles, works
+muted) is the exact cut submitted to ForgeHacks. It is a Remotion
+motion-graphics render (source in `docs/video-src/`, script in
+`docs/video-src/src/scenes.json`) over real product screenshots:
+every grade, price and distance on screen comes from seeding the
+demo registry. Demo lots are labeled synthetic in the video and in
+their passport notes — never presented as field data.
 
-Regenerate after any pipeline change so the numbers stay true:
+The earlier captioned cut can still be regenerated from a real
+demo run (regenerate after any pipeline change so numbers stay
+true):
 
 ```bash
 python3 tools/make_demo_video.py   # needs ffmpeg

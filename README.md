@@ -186,14 +186,15 @@ pipeline runs offline on modest hardware.
 
 ## Demo video
 
-`docs/demo.mp4` (2:27, captioned) walks through the problem,
+`docs/demo.mp4` (2:37, English voice-over with subtitles — the same
+cut submitted to ForgeHacks) walks through the problem,
 registering a lot, the reused-photo flag with measured distances,
 buyer check + QR passport, measured results, how the CV pipeline
 works, honest limits, the offline CLI and how judges can re-run
-all eight test suites. It is
-rendered from a real demo run by `tools/make_demo_video.py` — every
+all eight test suites. It is a Remotion motion-graphics render
+(source in `docs/video-src/`) over real product screenshots; every
 grade, price and distance on screen comes from seeding the demo
-registry in that process; narration script in `docs/DEMO_VIDEO.md`.
+registry; narration script in `docs/video-src/src/scenes.json`.
 Demo lots are labeled synthetic throughout, never field data. The
 synthetic demo scenes follow the capture guidance (fruit filling the
 frame, mid-tone crate): an earlier near-black background graded every
